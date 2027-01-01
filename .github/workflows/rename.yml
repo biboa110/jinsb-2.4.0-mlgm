@@ -1,0 +1,20 @@
+name: Rename source zip
+on:
+  push:
+    paths: ['jinsb-2.4.0-mlgm-vi-source.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rename zip preserving binary content
+        run: |
+          set -e
+          git mv jinsb-2.4.0-mlgm-vi-source.zip jinsb-2.4.0-mlgm-source.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Rename vi source zip to jinsb-2.4.0-mlgm-source.zip"
+          git push
