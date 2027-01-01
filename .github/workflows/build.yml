@@ -1,0 +1,52 @@
+name: Build IPA
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ipa:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip source
+        run: |
+          set -e
+          mkdir -p src && unzip -q jinsb-2.4.0-mlgm-source.zip -d src
+          ls src
+      - name: Select Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+      - name: Build
+        working-directory: src
+        run: |
+          set -e
+          python3 tools/make_source.py source --inline jinsb/default_source.json >/dev/null
+          python3 tools/make_stay.py
+          xcodebuild -project jinsb.xcodeproj -scheme jinsb -configuration Debug -sdk iphoneos -derivedDataPath build ARCHS=arm64e ONLY_ACTIVE_ARCH=NO ENABLE_DEBUG_DYLIB=NO PRODUCT_BUNDLE_IDENTIFIER=com.mlgm.jinsb CODE_SIGNING_ALLOWED=NO build
+      - name: Package IPA
+        working-directory: src
+        run: |
+          set -e
+          mkdir Payload
+          cp -R build/Build/Products/Debug-iphoneos/jinsb.app Payload/
+          BIN=Payload/jinsb.app/jinsb
+          strip -S "$BIN"
+          cp "$BIN" a.arm64e
+          cp "$BIN" a.x1
+          python3 - <<'PY'
+          import struct
+          d = bytearray(open('a.x1', 'rb').read())
+          assert struct.unpack_from('<II', d, 0) == (0xfeedfacf, 0x100000c)
+          sub = struct.unpack_from('<I', d, 8)[0]
+          assert sub & 0xffffff == 2, 'not arm64e'
+          struct.pack_into('<I', d, 8, (sub & 0xff000000) | 12)
+          open('a.x1', 'wb').write(d)
+          PY
+          lipo -create a.arm64e a.x1 -output "$BIN"
+          lipo -info "$BIN"
+          zip -qry ../jinsb-2.4.0-mlgm.ipa Payload
+      - name: Release IPA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v2.4.0-mlgm jinsb-2.4.0-mlgm.ipa --title "jinsb 2.4.0 mlgm" --notes "Unsigned IPA, sign keeping arm64e. Bundle ID com.mlgm.jinsb." || gh release upload v2.4.0-mlgm jinsb-2.4.0-mlgm.ipa --clobber
