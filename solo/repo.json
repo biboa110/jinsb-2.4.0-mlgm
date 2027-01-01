@@ -1,0 +1,16 @@
+{
+  "name": "Solo Việt • Bản thử",
+  "description": "Tiện ích màn hình chính bằng tiếng Việt dành cho JinSB 2.4.0.",
+  "packages": [
+    {
+      "id": "vn.solo.home.cards",
+      "name": "Solo Việt • Duo",
+      "version": "0.5.0",
+      "author": "Solo Việt • Bản cộng đồng",
+      "description": "Thẻ Đồng hồ, Lịch, Nhạc trên màn hình chính, Dock dọc, DuoBar, vuốt ẩn Dock, tìm kiếm ở góc, nảy khi chuyển trang và hiệu ứng mở khóa. Cho JinSB 2.4.0, iOS 27.",
+      "section": "Màn hình chính",
+      "file": "packages/vn.solo.home.cards-0.5.0.json",
+      "sha256": "b6f9949cdadf1a0b18f4be3deebcd32c422f68210fa68a7bd68475714f1d8611"
+    }
+  ]
+}
