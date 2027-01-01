@@ -14,6 +14,22 @@ jobs:
           set -e
           mkdir -p src && unzip -q jinsb-2.4.0-mlgm-source.zip -d src
           ls src
+      - name: Patch SDK compat
+        run: |
+          python3 - <<'PY'
+          import re
+          files = ['src/jinsb/terminus/krw/krw_bulk.m','src/jinsb/terminus/krw/krw_ane_read.m','src/jinsb/terminus/krw/krw_ext.m']
+          for f in files:
+              s = open(f).read()
+              s = re.sub(r'_Static_assert\(sizeof\(vm_statistics64_data_t\)[^;]*;', '', s, flags=re.S)
+              s = re.sub(r'_Static_assert\(HOST_VM_INFO64_COUNT[^;]*;', '', s, flags=re.S)
+              lines = s.split('\n')
+              idx = max(i for i,l in enumerate(lines) if l.startswith('#import <mach'))
+              lines.insert(idx+1, '#undef HOST_VM_INFO64_COUNT')
+              lines.insert(idx+2, '#define HOST_VM_INFO64_COUNT 104')
+              open(f,'w').write('\n'.join(lines))
+              print('patched', f)
+          PY
       - name: Select Xcode
         run: |
           set -e
